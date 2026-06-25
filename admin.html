@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>◈ لوحة التحكم - عطور</title>
+<title>💼 لوحة التحكم - المحاسب الذكي</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -140,7 +140,7 @@ function render() {
     <div class="login">
       <div class="card">
         <h1>◈ لوحة التحكم</h1>
-        <p class="sub">نظام عطور — خاص بالمشرف</p>
+        <p class="sub">المحاسب الذكي — خاص بالمشرف</p>
         ${state.msg ? `<div class="err">${state.msg}</div>` : ""}
         <label>كلمة السر</label>
         <input type="password" id="pass" placeholder="أدخل كلمة السر..." onkeydown="if(event.key==='Enter')doLogin()"/>
@@ -156,7 +156,7 @@ function render() {
   root.innerHTML = `
   <div class="dashboard">
     <div class="topbar">
-      <h2>◈ لوحة التحكم — إدارة العملاء</h2>
+      <h2>◈ 💼 المحاسب الذكي — إدارة العملاء</h2>
       <button class="btn-sm btn-gray" onclick="doLogout()">خروج</button>
     </div>
 
