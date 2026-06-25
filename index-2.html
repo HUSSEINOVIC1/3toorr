@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>◈ نظام عطور</title>
+<title>💼 المحاسب الذكي</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -193,7 +193,7 @@ function draw(){
 function renderLogin(){return`
 <div class="login-wrap">
 <div class="login-card">
-  <div class="logo"><div class="icon">◈</div><div class="title">نظام عطور</div><div class="sub">المحاسبة والمخزون</div></div>
+  <div class="logo"><div class="icon">◈</div><div class="title">المحاسب الذكي</div><div class="sub">المحاسبة والمخزون</div></div>
   ${S.msg?`<div class="${S.msgType==="ok"?"ok-box":"err-box"}">${S.msg}</div>`:""}
   <label>الإيميل</label>
   <input id="em" type="email" placeholder="example@gmail.com" onkeydown="if(event.key==='Enter')login()"/>
@@ -231,8 +231,8 @@ function renderApp(){
 <div class="layout">
 <aside>
   <div class="logo-side">
-    <div class="t">◈ عطور</div>
-    <div class="s">نظام المحاسبة</div>
+    <div class="t">💼 المحاسب</div>
+    <div class="s">المحاسب الذكي</div>
     ${S.client?`<div class="user">👤 ${S.client.name}</div>`:""}
   </div>
   <nav>
