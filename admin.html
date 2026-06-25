@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>◈ لوحة التحكم - عطور</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;font-family:'Tajawal',sans-serif;color:#eee;direction:rtl;min-height:100vh}
+.login{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.card{background:#111;border:1px solid #333;border-radius:16px;padding:40px;width:100%;max-width:400px}
+h1{color:#e8c97a;font-size:24px;margin-bottom:8px;text-align:center}
+.sub{color:#666;font-size:13px;text-align:center;margin-bottom:28px}
+label{color:#888;font-size:12px;display:block;margin-bottom:4px}
+input,select{width:100%;background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:10px 12px;color:#eee;font-family:inherit;font-size:14px;outline:none;margin-bottom:14px}
+input:focus,select:focus{border-color:#7c3aed}
+.btn{width:100%;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:10px;padding:12px;font-size:15px;font-family:inherit;font-weight:700;cursor:pointer}
+.btn:hover{opacity:0.9}
+.btn-sm{background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-family:inherit;cursor:pointer}
+.btn-red{background:#ef4444}
+.btn-green{background:#22c55e;color:#000}
+.btn-gray{background:transparent;border:1px solid #333;color:#888;border-radius:8px;padding:6px 14px;font-size:12px;font-family:inherit;cursor:pointer}
+.err{background:#ef444422;border:1px solid #ef4444;border-radius:8px;padding:10px;color:#f87171;font-size:13px;margin-bottom:12px}
+.ok{background:#22c55e22;border:1px solid #22c55e;border-radius:8px;padding:10px;color:#4ade80;font-size:13px;margin-bottom:12px}
+.dashboard{padding:24px;max-width:900px;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.topbar h2{color:#e8c97a;font-size:20px}
+table{width:100%;border-collapse:collapse}
+th{color:#666;font-size:12px;padding:10px 12px;text-align:right;border-bottom:2px solid #222}
+td{padding:10px 12px;font-size:13px;border-bottom:1px solid #1a1a1a;vertical-align:middle}
+.badge{border-radius:6px;padding:2px 10px;font-size:11px;font-weight:700}
+.badge-green{background:#22c55e22;color:#4ade80}
+.badge-red{background:#ef444422;color:#f87171}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#111;border:1px solid #7c3aed;border-radius:16px;padding:28px;width:100%;max-width:460px}
+.modal h3{color:#e8c97a;margin-bottom:20px;font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#111;border:1px solid #222;border-radius:12px;padding:16px;text-align:center}
+.stat .val{color:#e8c97a;font-size:20px;font-weight:800;margin-top:6px}
+.stat .lbl{color:#666;font-size:11px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const SB_URL = "https://lawunhkmkiwxeuytqefn.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxhd3VuaGtta2l3eGV1eXRxZWZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzODIzNzMsImV4cCI6MjA5Nzk1ODM3M30.yUvyRxgFtmrwC0J48YgtpdsTYg2aQvvZWYN4VB2tSd8";
+const ADMIN_PASS = "admin2025"; // غيّر هذا
+
+const h = {"Content-Type":"application/json","apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY};
+
+async function api(method, table, body, filter="") {
+  const url = SB_URL+"/rest/v1/"+table+(filter?"?"+filter:"");
+  const opts = {method, headers:{...h, "Prefer":"return=representation"}};
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+async function get(table, filter="") {
+  const url = SB_URL+"/rest/v1/"+table+"?"+filter+"&order=created_at.desc";
+  const r = await fetch(url, {headers:h});
+  return r.json();
+}
+
+// ===== RENDER =====
+let state = {loggedIn:false, clients:[], showAdd:false, showEdit:null, msg:"", msgType:"", loading:false};
+
+function setState(update) {
+  state = {...state, ...update};
+  render();
+}
+
+async function loadClients() {
+  const data = await get("clients","select=*");
+  setState({clients: Array.isArray(data) ? data : []});
+}
+
+async function login(pass) {
+  if(pass === ADMIN_PASS) {
+    setState({loggedIn:true, loading:true});
+    await loadClients();
+    setState({loading:false});
+  } else {
+    setState({msg:"كلمة السر غلط", msgType:"err"});
+  }
+}
+
+async function addClient(form) {
+  setState({loading:true});
+  const res = await api("POST","clients",{
+    name: form.name,
+    email: form.email,
+    password: form.password,
+    active: true,
+    expires_at: form.expires_at || null
+  });
+  if(Array.isArray(res) && res[0]) {
+    setState({msg:"تم إضافة العميل بنجاح ✓", msgType:"ok", showAdd:false});
+    await loadClients();
+  } else {
+    setState({msg:"خطأ: " + (res.message || JSON.stringify(res)), msgType:"err"});
+  }
+  setState({loading:false});
+}
+
+async function toggleClient(id, active) {
+  await api("PATCH","clients",{active:!active},"id=eq."+id);
+  setState({msg: active ? "تم إيقاف العميل" : "تم تفعيل العميل", msgType: active?"err":"ok"});
+  await loadClients();
+}
+
+async function deleteClient(id) {
+  if(!confirm("حذف هذا العميل وكل بياناته؟")) return;
+  await api("DELETE","clients","","id=eq."+id);
+  setState({msg:"تم الحذف", msgType:"err"});
+  await loadClients();
+}
+
+async function updateClient(id, form) {
+  setState({loading:true});
+  await api("PATCH","clients",{
+    name:form.name,
+    email:form.email,
+    active:form.active==="true"||form.active===true,
+    expires_at:form.expires_at||null,
+    ...(form.password ? {password:form.password} : {})
+  },"id=eq."+id);
+  setState({msg:"تم التحديث ✓", msgType:"ok", showEdit:null});
+  await loadClients();
+  setState({loading:false});
+}
+
+function render() {
+  const root = document.getElementById("root");
+
+  if(!state.loggedIn) {
+    root.innerHTML = `
+    <div class="login">
+      <div class="card">
+        <h1>◈ لوحة التحكم</h1>
+        <p class="sub">نظام عطور — خاص بالمشرف</p>
+        ${state.msg ? `<div class="err">${state.msg}</div>` : ""}
+        <label>كلمة السر</label>
+        <input type="password" id="pass" placeholder="أدخل كلمة السر..." onkeydown="if(event.key==='Enter')doLogin()"/>
+        <button class="btn" onclick="doLogin()">دخول</button>
+      </div>
+    </div>`;
+    return;
+  }
+
+  const active = state.clients.filter(c=>c.active).length;
+  const inactive = state.clients.filter(c=>!c.active).length;
+
+  root.innerHTML = `
+  <div class="dashboard">
+    <div class="topbar">
+      <h2>◈ لوحة التحكم — إدارة العملاء</h2>
+      <button class="btn-sm btn-gray" onclick="doLogout()">خروج</button>
+    </div>
+
+    ${state.msg ? `<div class="${state.msgType==='ok'?'ok':'err'}" style="margin-bottom:16px">${state.msg}</div>` : ""}
+
+    <div style="display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap">
+      <div class="stat"><div class="lbl">إجمالي العملاء</div><div class="val">${state.clients.length}</div></div>
+      <div class="stat"><div class="lbl">نشط</div><div class="val" style="color:#4ade80">${active}</div></div>
+      <div class="stat"><div class="lbl">موقوف</div><div class="val" style="color:#f87171">${inactive}</div></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="color:#888;font-size:13px">قائمة العملاء المشتركين</div>
+      <button class="btn-sm" onclick="setState({showAdd:true,msg:''})">+ إضافة عميل جديد</button>
+    </div>
+
+    ${state.clients.length===0 ? `<div style="text-align:center;padding:60px;color:#444">لا يوجد عملاء بعد</div>` : `
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>الاسم</th><th>الإيميل</th><th>تاريخ الانتهاء</th><th>الحالة</th><th>الإجراءات</th>
+      </tr></thead>
+      <tbody>
+        ${state.clients.map(c=>{
+          const exp = c.expires_at ? new Date(c.expires_at) : null;
+          const expired = exp && exp < new Date();
+          return `<tr>
+            <td style="color:#eee;font-weight:600">${c.name}</td>
+            <td style="color:#888">${c.email}</td>
+            <td style="color:${expired?'#f87171':'#a07cd0'}">${c.expires_at || 'غير محدد'} ${expired?'⚠️ منتهي':''}</td>
+            <td><span class="badge ${c.active?'badge-green':'badge-red'}">${c.active?'✓ نشط':'✗ موقوف'}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn-sm ${c.active?'btn-red':'btn-green'}" onclick="toggleClient('${c.id}',${c.active})">${c.active?'إيقاف':'تفعيل'}</button>
+                <button class="btn-sm" onclick="openEdit('${c.id}')">تعديل</button>
+                <button class="btn-sm btn-red" onclick="deleteClient('${c.id}')">حذف</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    </div>`}
+
+    <div style="margin-top:28px;background:#111;border:1px solid #222;border-radius:12px;padding:16px">
+      <div style="color:#666;font-size:12px;margin-bottom:8px">🔗 رابط نظام العملاء</div>
+      <div style="color:#e8c97a;font-size:13px;word-break:break-all">شارك ملف index.html مع العملاء — يسجلون بالإيميل وكلمة السر اللي تحددها هنا</div>
+    </div>
+  </div>
+
+  ${state.showAdd ? renderAddModal() : ""}
+  ${state.showEdit ? renderEditModal() : ""}
+  `;
+}
+
+function renderAddModal() {
+  return `
+  <div class="modal-bg" onclick="if(event.target===this)setState({showAdd:false})">
+    <div class="modal">
+      <h3>إضافة عميل جديد</h3>
+      <label>اسم الشركة / العميل *</label>
+      <input id="f_name" placeholder="مثال: شركة العطور الراقية"/>
+      <label>الإيميل *</label>
+      <input id="f_email" type="email" placeholder="example@gmail.com"/>
+      <label>كلمة السر *</label>
+      <input id="f_pass" placeholder="كلمة سر للعميل"/>
+      <label>تاريخ انتهاء الاشتراك</label>
+      <input id="f_exp" type="date"/>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn-gray" onclick="setState({showAdd:false})">إلغاء</button>
+        <button class="btn-sm btn-green" style="flex:1;padding:10px" onclick="doAdd()">إضافة العميل</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderEditModal() {
+  const c = state.clients.find(x=>x.id===state.showEdit);
+  if(!c) return "";
+  return `
+  <div class="modal-bg" onclick="if(event.target===this)setState({showEdit:null})">
+    <div class="modal">
+      <h3>تعديل: ${c.name}</h3>
+      <label>الاسم</label>
+      <input id="e_name" value="${c.name}"/>
+      <label>الإيميل</label>
+      <input id="e_email" value="${c.email}"/>
+      <label>كلمة سر جديدة (اتركها فارغة إذا لا تريد تغييرها)</label>
+      <input id="e_pass" placeholder="اتركها فارغة..."/>
+      <label>تاريخ الانتهاء</label>
+      <input id="e_exp" type="date" value="${c.expires_at||''}"/>
+      <label>الحالة</label>
+      <select id="e_active">
+        <option value="true" ${c.active?'selected':''}>نشط</option>
+        <option value="false" ${!c.active?'selected':''}>موقوف</option>
+      </select>
+      <div style="display:flex;gap:10px">
+        <button class="btn-gray" onclick="setState({showEdit:null})">إلغاء</button>
+        <button class="btn-sm btn-green" style="flex:1;padding:10px" onclick="doEdit('${c.id}')">حفظ</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function doLogin() { login(document.getElementById("pass").value); }
+function doLogout() { setState({loggedIn:false,msg:"",clients:[]}); }
+function openEdit(id) { setState({showEdit:id,msg:""}); }
+
+function doAdd() {
+  addClient({
+    name: document.getElementById("f_name").value,
+    email: document.getElementById("f_email").value,
+    password: document.getElementById("f_pass").value,
+    expires_at: document.getElementById("f_exp").value || null
+  });
+}
+
+function doEdit(id) {
+  updateClient(id, {
+    name: document.getElementById("e_name").value,
+    email: document.getElementById("e_email").value,
+    password: document.getElementById("e_pass").value,
+    expires_at: document.getElementById("e_exp").value || null,
+    active: document.getElementById("e_active").value
+  });
+}
+
+render();
+</script>
+</body>
+</html>
