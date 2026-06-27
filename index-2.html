@@ -101,7 +101,7 @@ let S={
   activeTab:"dashboard"
 };
 
-function ss(u){S={...S,...u};draw();}
+function ss(u){S={...S,...u};if(u.modal===null||u.modal===undefined&&"modal" in u){document.querySelectorAll(".modal-bg").forEach(el=>el.remove());}draw();}
 
 async function login(){
   const email=document.getElementById("em").value.trim();
@@ -113,8 +113,25 @@ async function login(){
   const c=res[0];
   if(!c.active){ss({loading:false,page:"blocked",client:c});return;}
   if(c.expires_at&&new Date(c.expires_at)<new Date()){ss({loading:false,page:"blocked",client:c});return;}
+  localStorage.setItem("3toor_session",JSON.stringify({email,pass}));
   ss({client:c,loading:false,page:"app"});
   await loadAll(c.id);
+}
+
+async function autoLogin(){
+  try{
+    const saved=localStorage.getItem("3toor_session");
+    if(!saved)return;
+    const {email,pass}=JSON.parse(saved);
+    ss({loading:true,msg:""});
+    const res=await sbGet("clients","email=eq."+encodeURIComponent(email)+"&password=eq."+encodeURIComponent(pass)+"&select=*");
+    if(!Array.isArray(res)||!res[0]){localStorage.removeItem("3toor_session");ss({loading:false});return;}
+    const c=res[0];
+    if(!c.active){localStorage.removeItem("3toor_session");ss({loading:false,page:"blocked",client:c});return;}
+    if(c.expires_at&&new Date(c.expires_at)<new Date()){localStorage.removeItem("3toor_session");ss({loading:false,page:"blocked",client:c});return;}
+    ss({client:c,loading:false,page:"app"});
+    await loadAll(c.id);
+  }catch(e){localStorage.removeItem("3toor_session");ss({loading:false});}
 }
 
 async function loadAll(cid){
@@ -128,7 +145,7 @@ async function loadAll(cid){
   ss({products:Array.isArray(p)?p:[],customers:Array.isArray(cu)?cu:[],invoices:Array.isArray(inv)?inv:[],vouchers:Array.isArray(v)?v:[],loading:false});
 }
 
-function logout(){ss({page:"login",client:null,products:[],customers:[],invoices:[],vouchers:[],msg:"",activeTab:"dashboard"});}
+function logout(){localStorage.removeItem("3toor_session");ss({page:"login",client:null,products:[],customers:[],invoices:[],vouchers:[],msg:"",activeTab:"dashboard"});}
 
 // ===== PRODUCTS =====
 async function saveProduct(form,id){
@@ -541,11 +558,12 @@ function renderModal(){
     </div></div>`;
   }
 
+  document.querySelectorAll(".modal-bg").forEach(el=>el.remove());
   if(html){
     const overlay=document.createElement("div");
     overlay.className="modal-bg";
     overlay.innerHTML=html;
-    overlay.onclick=function(e){if(e.target===overlay)ss({modal:null});};
+    overlay.onclick=function(e){if(e.target===overlay){overlay.remove();S.modal=null;}};
     document.body.appendChild(overlay);
   }
 }
@@ -594,7 +612,7 @@ async function doSaveStock(){
   await loadAll(S.client.id);
 }
 
-draw();
+autoLogin().then(()=>{ if(S.page==="login") draw(); });
 </script>
 </body>
 </html>
